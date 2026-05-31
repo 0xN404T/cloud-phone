@@ -97,6 +97,13 @@ Wait for message: `✅ Emulator ready!`
 
 ## 📖 Documentation
 
+- [README.md](README.md) — Overview & quick start
+- [FAQ.md](FAQ.md) — Frequently asked questions
+- [CHANGELOG.md](CHANGELOG.md) — Version history
+- [CONTRIBUTING.md](CONTRIBUTING.md) — How to contribute
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Cloud provider guides
+- [LICENSE](LICENSE) — MIT license
+
 ### Configuration
 
 Edit `.env` file:
