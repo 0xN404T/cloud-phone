@@ -98,6 +98,7 @@ Wait for message: `✅ Emulator ready!`
 ## 📖 Documentation
 
 - [README.md](README.md) — Overview & quick start
+- [SECURITY.md](SECURITY.md) — Security policy & warnings ⚠️
 - [FAQ.md](FAQ.md) — Frequently asked questions
 - [CHANGELOG.md](CHANGELOG.md) — Version history
 - [CONTRIBUTING.md](CONTRIBUTING.md) — How to contribute
@@ -193,6 +194,17 @@ docker compose exec cloud-phone /scripts/snapshot.sh restore "my-snapshot"
 ```
 
 ## 🔒 Security
+
+### ⚠️ IMPORTANT WARNINGS
+
+**JANGAN expose ke internet tanpa proteksi!** Cloud Phone memberikan akses penuh ke Android emulator.
+
+**SEBELUM deploy:**
+1. Ganti semua password di `.env`
+2. Pakai VPN untuk akses remote
+3. Jangan pakai untuk data sensitif (banking, email utama)
+
+**Baca [SECURITY.md](SECURITY.md) untuk panduan lengkap!**
 
 ### Best Practices
 
