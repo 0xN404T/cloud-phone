@@ -1,0 +1,93 @@
+# Cloud Phone Lite - Makefile
+# For VPS without KVM support
+
+.PHONY: help build start stop restart logs status shell adb backup restore clean
+
+help:
+	@echo "📱 Cloud Phone Lite Commands"
+	@echo "==========================="
+	@echo ""
+	@echo "Setup:"
+	@echo "  make setup       - Initial setup"
+	@echo "  make build       - Build images"
+	@echo ""
+	@echo "Control:"
+	@echo "  make start       - Start Cloud Phone Lite"
+	@echo "  make stop        - Stop Cloud Phone Lite"
+	@echo "  make restart     - Restart Cloud Phone Lite"
+	@echo ""
+	@echo "Monitoring:"
+	@echo "  make logs        - View logs"
+	@echo "  make status      - Check status"
+	@echo "  make shell       - Open shell"
+	@echo ""
+	@echo "ADB:"
+	@echo "  make adb         - Connect ADB"
+	@echo "  make adb-shell   - ADB shell"
+	@echo ""
+	@echo "Backup:"
+	@echo "  make backup      - Create backup"
+	@echo "  make restore     - Restore backup"
+
+setup:
+	@cp .env.lite.example .env
+	@echo "✅ Config created. Edit .env then run: make start"
+
+build:
+	docker compose -f docker-compose.lite.yml build --no-cache
+
+start:
+	docker compose -f docker-compose.lite.yml up -d
+	@echo "✅ Cloud Phone Lite started!"
+	@echo "⏳ First boot may take 5-10 minutes (no KVM)"
+	@echo "🌐 Web: http://localhost:8000"
+
+stop:
+	docker compose -f docker-compose.lite.yml down
+	@echo "✅ Stopped"
+
+restart: stop start
+
+logs:
+	docker compose -f docker-compose.lite.yml logs -f
+
+status:
+	@echo "📊 Cloud Phone Lite Status"
+	@docker compose -f docker-compose.lite.yml ps
+	@echo ""
+	@echo "💾 RAM:"
+	@free -h | grep Mem
+
+shell:
+	docker compose -f docker-compose.lite.yml exec cloud-phone-lite bash
+
+adb:
+	adb connect localhost:$$(grep ADB_PORT .env | cut -d= -f2 || echo 5555)
+
+adb-shell: adb
+	adb shell
+
+backup:
+	docker compose -f docker-compose.lite.yml exec cloud-phone-lite /opt/scripts/backup.sh
+
+restore:
+	@ls -lh backups/cloud-phone-*.tar.gz 2>/dev/null || echo "No backups"
+	@read -p "Backup file: " file; \
+	docker compose -f docker-compose.lite.yml exec cloud-phone-lite /opt/scripts/restore.sh /backups/$$file
+
+clean:
+	@echo "⚠️ Delete all data?"
+	@read -p "[y/N] " confirm; \
+	if [ "$$confirm" = "y" ]; then \
+		docker compose -f docker-compose.lite.yml down -v; \
+		rm -rf data backups; \
+		echo "✅ Cleaned"; \
+	fi
+
+# Performance optimization
+optimize:
+	@echo "🔧 Optimizing for no-KVM..."
+	@sed -i 's/RAM_SIZE=.*/RAM_SIZE=1024/' .env
+	@sed -i 's/SCREEN_RESOLUTION=.*/SCREEN_RESOLUTION=640x480/' .env
+	@sed -i 's/VIDEO_BITRATE=.*/VIDEO_BITRATE=2000000/' .env
+	@echo "✅ Optimized! Restart to apply: make restart"

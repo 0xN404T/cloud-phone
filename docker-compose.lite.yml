@@ -1,0 +1,64 @@
+---
+# Cloud Phone Lite - Docker Compose (No KVM Required)
+
+services:
+  # Android Emulator (Lite - QEMU Software Emulation)
+  cloud-phone-lite:
+    container_name: cloud-phone-lite
+    image: 0xn404t/cloud-phone-lite:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.lite
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "${ADB_PORT:-5555}:5555"
+      - "${VNC_PORT:-6080}:6080"
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    environment:
+      - SCREEN_RESOLUTION=${SCREEN_RESOLUTION:-800x600}
+      - SCREEN_DENSITY=${SCREEN_DENSITY:-160}
+      - RAM_SIZE=${RAM_SIZE:-2048}
+      - AUTH_ENABLED=${AUTH_ENABLED:-true}
+      - AUTH_PASSWORD=${AUTH_...-changeme}
+      - BOOT_TIMEOUT=${BOOT_TIMEOUT:-900}
+      - VIDEO_BITRATE=${VIDEO_BITRATE:-4000000}
+    networks:
+      - cloud-phone-net
+    healthcheck:
+      test: ["CMD", "/opt/scripts/health-check.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 5
+      start_period: 180s
+    # No KVM device needed!
+    # devices:
+    #   - /dev/kvm:/dev/kvm  # NOT REQUIRED
+
+  # Web Interface
+  web-interface:
+    container_name: cloud-phone-lite-web
+    build:
+      context: .
+      dockerfile: Dockerfile.scrcpy-web
+    image: 0xn404t/scrcpy-web:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    environment:
+      - ADB_HOST=cloud-phone-lite
+      - ADB_PORT=5555
+      - WEB_PASSWORD=${WEB_...-changeme}
+      - BITRATE=${VIDEO_BITRATE:-4000000}
+      - MAX_SIZE=${MAX_RESOLUTION:-800}
+    depends_on:
+      cloud-phone-lite:
+        condition: service_healthy
+    networks:
+      - cloud-phone-net
+
+networks:
+  cloud-phone-net:
+    driver: bridge

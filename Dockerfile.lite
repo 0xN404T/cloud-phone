@@ -1,0 +1,71 @@
+FROM ubuntu:22.04
+
+LABEL maintainer="0xN404T"
+LABEL description="Cloud Phone Lite - Android for VPS without KVM"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install base dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    wget \
+    curl \
+    git \
+    unzip \
+    supervisor \
+    # QEMU for software emulation (no KVM needed)
+    qemu-system-x86 \
+    qemu-utils \
+    # VNC for display
+    x11vnc \
+    xvfb \
+    # Java
+    openjdk-17-jdk-headless \
+    # Graphics libs
+    libgl1-mesa-glx \
+    libx11-6 \
+    libpulse0 \
+    libasound2 \
+    # Utils
+    nano \
+    htop \
+    net-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Android x86 version (lightweight)
+ENV ANDROID_X86_VERSION=9.0-r2
+ENV ANDROID_X86_URL="https://sourceforge.net/projects/blissos-x86/files/Release/BlissOS-9/bliss-os-9.9-official.iso/download"
+
+# Download Android x86 ISO
+RUN mkdir -p /opt/android && \
+    wget -q -O /opt/android/android.iso "${ANDROID_X86_URL}" || \
+    wget -q -O /opt/android/android.iso \
+        "https://download.blissos.org/iso/official/bliss-os-9.9-official.iso"
+
+# Create Android disk image
+RUN qemu-img create -f qcow2 /data/android.qcow2 8G
+
+# Copy configuration
+COPY supervisord.lite.conf /etc/supervisor/conf.d/supervisord.conf
+COPY start-emulator.lite.sh /opt/scripts/start-emulator.sh
+COPY health-check.lite.sh /opt/scripts/health-check.sh
+COPY backup.sh /opt/scripts/backup.sh
+COPY restore.sh /opt/scripts/restore.sh
+
+# Make scripts executable
+RUN chmod +x /opt/scripts/*.sh
+
+# Create directories
+RUN mkdir -p /data /backups
+
+# Health check
+HEALTHCHECK --interval=60s --timeout=15s --start-period=180s --retries=5 \
+    CMD /opt/scripts/health-check.sh
+
+# Expose ports
+EXPOSE 5555 6080 8000
+
+# Volumes
+VOLUME ["/data", "/backups"]
+
+# Start
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
