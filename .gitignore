@@ -1,0 +1,34 @@
+# Cloud Phone - Git Ignore
+
+# Environment variables (contains secrets)
+.env
+
+# Data directories
+data/
+backups/
+extras/apks/*.apk
+
+# VPN configuration (contains keys)
+vpn/config/
+
+# Monitoring data
+monitoring/grafana/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker files
+docker-compose.override.yml
+
+# Snapshots
+snapshots/

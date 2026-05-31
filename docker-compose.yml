@@ -1,0 +1,128 @@
+---
+# Cloud Phone - Docker Compose Configuration
+# Documentation: https://github.com/0xN404T/cloud-phone
+
+services:
+  # Android Emulator
+  cloud-phone:
+    container_name: cloud-phone
+    image: 0xn404t/cloud-phone:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "${ADB_PORT:-5555}:5555"      # ADB access
+      - "${VNC_PORT:-6080}:6080"      # VNC fallback
+    volumes:
+      - ./data:/data                  # Emulator data (persistent)
+      - ./backups:/backups            # Backup storage
+      - ./extras:/extras              # Custom APKs & scripts
+    environment:
+      # Display
+      - SCREEN_RESOLUTION=${SCREEN_RESOLUTION:-1280x720}
+      - SCREEN_DENSITY=${SCREEN_DENSITY:-240}
+      - RAM_SIZE=${RAM_SIZE:-4096}
+
+      # Features
+      - ROOT_ENABLED=${ROOT_ENABLED:-true}
+      - GAPPS_ENABLED=${GAPPS_ENABLED:-true}
+      - ARM_TRANSLATION=${ARM_TRANSLATION:-true}
+
+      # Security
+      - AUTH_ENABLED=${AUTH_ENABLED:-true}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-changeme}
+
+      # Advanced
+      - BOOT_TIMEOUT=${BOOT_TIMEOUT:-600}
+      - DEBUG=${DEBUG:-false}
+    devices:
+      - /dev/kvm:/dev/kvm            # Hardware acceleration
+    networks:
+      - cloud-phone-net
+    healthcheck:
+      test: ["CMD", "/opt/scripts/health-check.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  # Web Interface (scrcpy-web)
+  web-interface:
+    container_name: cloud-phone-web
+    image: 0xn404t/scrcpy-web:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8000}:8000"     # Web access
+    environment:
+      - ADB_HOST=cloud-phone
+      - ADB_PORT=5555
+      - WEB_PASSWORD=${WEB_PASSWORD:-admin}
+      - BITRATE=${VIDEO_BITRATE:-8000000}
+      - MAX_SIZE=${MAX_RESOLUTION:-1280}
+    depends_on:
+      cloud-phone:
+        condition: service_healthy
+    networks:
+      - cloud-phone-net
+
+  # VPN (Optional - WireGuard)
+  vpn:
+    container_name: cloud-phone-vpn
+    image: linuxserver/wireguard:latest
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TIMEZONE:-UTC}
+    volumes:
+      - ./vpn/config:/config
+      - /lib/modules:/lib/modules
+    ports:
+      - "51820:51820/udp"
+    networks:
+      - cloud-phone-net
+    profiles:
+      - vpn  # Only starts with --profile vpn
+
+  # Monitoring (Optional - Prometheus + Grafana)
+  prometheus:
+    container_name: cloud-phone-monitor
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - cloud-phone-net
+    profiles:
+      - monitoring
+
+  grafana:
+    container_name: cloud-phone-grafana
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./monitoring/grafana:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - cloud-phone-net
+    profiles:
+      - monitoring
+
+networks:
+  cloud-phone-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

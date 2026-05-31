@@ -1,0 +1,15 @@
+# Prometheus configuration for Cloud Phone monitoring
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'cloud-phone'
+    static_configs:
+      - targets: ['cloud-phone:9100']
+    metrics_path: /metrics
+
+  - job_name: 'docker'
+    static_configs:
+      - targets: ['host.docker.internal:9323']
