@@ -23,6 +23,10 @@ Cloud Phone adalah **Android emulator berbasis Docker** yang bisa diakses lewat 
 - 🎮 **Main game Android** di browser
 - 🔧 **Development** dengan akses ADB penuh
 
+**Ada 2 versi:**
+- **Cloud Phone** — Full version, butuh KVM (Oracle Cloud Free Tier)
+- **[Cloud Phone Lite](README-LITE.md)** — Optimized untuk VPS tanpa KVM (Student VPS)
+
 ## ✨ Features
 
 ### Core Features
@@ -49,6 +53,19 @@ Cloud Phone adalah **Android emulator berbasis Docker** yang bisa diakses lewat 
 ## 🚀 Quick Start
 
 ### Prerequisites
+
+| Requirement | Cloud Phone (Full) | Cloud Phone Lite |
+|------------|-------------------|------------------|
+| KVM | ✅ Required | ❌ Not needed |
+| CPU | 2+ cores | 1+ core |
+| RAM | 4+ GB | 2+ GB |
+| Storage | 20+ GB | 10+ GB |
+| Performance | 60+ FPS | 15-30 FPS |
+| Best for | Gaming, Heavy apps | Basic tasks, Testing |
+
+**Pilih versi:**
+- **Full version** → KVM required → [Quick Start](#quick-start-1)
+- **[Lite version](README-LITE.md)** → No KVM needed → [Student VPS guide](README-LITE.md)
 
 | Requirement | Minimum | Recommended |
 |------------|---------|-------------|
