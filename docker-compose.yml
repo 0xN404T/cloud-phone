@@ -51,6 +51,9 @@ services:
   # Web Interface (scrcpy-web)
   web-interface:
     container_name: cloud-phone-web
+    build:
+      context: .
+      dockerfile: Dockerfile.scrcpy-web
     image: 0xn404t/scrcpy-web:latest
     restart: unless-stopped
     ports:

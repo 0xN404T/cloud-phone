@@ -1,0 +1,55 @@
+FROM node:18-alpine AS builder
+
+WORKDIR /app
+
+# Install dependencies
+RUN apk add --no-cache git python3 make g++ ffmpeg
+
+# Clone ws-scrcpy
+RUN git clone https://github.com/nicehash/ws-scrcpy.git /app/ws-scrcpy
+WORKDIR /app/ws-scrcpy
+
+# Install Node dependencies
+RUN npm install --production
+
+# Production image
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    ffmpeg \
+    tini \
+    curl
+
+# Copy from builder
+COPY --from=builder /app/ws-scrcpy /app/ws-scrcpy
+
+# Create non-root user
+RUN addgroup -g 1001 -S appgroup && \
+    adduser -S appuser -u 1001 -G appgroup && \
+    chown -R appuser:appgroup /app
+
+USER appuser
+
+WORKDIR /app/ws-scrcpy
+
+# Environment variables
+ENV ADB_HOST=cloud-phone
+ENV ADB_PORT=5555
+ENV BITRATE=8000000
+ENV MAX_SIZE=1280
+ENV WEB_PASSWORD=
+ENV PORT=8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:${PORT}/ || exit 1
+
+# Expose port
+EXPOSE ${PORT}
+
+# Entry point
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "index.js"]
